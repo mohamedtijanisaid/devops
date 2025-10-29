@@ -1,0 +1,120 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: reservations
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - devops_default
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.2.1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - devops_default
+
+  kafka:
+    image: confluentinc/cp-kafka:7.2.1
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - devops_default
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_HOST: postgres-db
+      DATABASE_NAME: reservations
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: 1234
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - postgres-db
+      - kafka
+    networks:
+      - devops_default
+
+  salle-service:
+    build: ./salle-service
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_HOST: postgres-db
+      DATABASE_NAME: reservations
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: 1234
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - postgres-db
+      - kafka
+    networks:
+      - devops_default
+
+  reservation-service:
+    build: ./reservation-service
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_HOST: postgres-db
+      DATABASE_NAME: reservations
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: 1234
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - postgres-db
+      - kafka
+    networks:
+      - devops_default
+
+  prometheus:
+    image: prom/prometheus:v2.39.0
+    container_name: devops_prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - reservation-service
+    networks:
+      - devops_default
+
+  grafana:
+    image: grafana/grafana:8.5.3
+    container_name: devops_grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - devops_default
+
+volumes:
+  pgdata:
+
+networks:
+  devops_default:
+    driver: bridge

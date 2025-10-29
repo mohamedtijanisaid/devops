@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Portail de Réservation</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container mt-5">
+    <h1 class="mb-4 text-center">🎯 Réservations de Salles de Réunion</h1>
+
+    <!-- Utilisateurs -->
+    <div class="card mb-4">
+      <div class="card-header">👤 Ajouter un Utilisateur</div>
+      <div class="card-body">
+        <form id="userForm" class="row g-2">
+          <div class="col-md-4">
+            <input type="number" id="userId" class="form-control" placeholder="ID" required>
+          </div>
+          <div class="col-md-6">
+            <input type="text" id="userName" class="form-control" placeholder="Nom" required>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-primary w-100" type="submit">Ajouter</button>
+          </div>
+        </form>
+        <button class="btn btn-secondary mt-3" onclick="loadUsers()">🔄 Actualiser</button>
+        <ul id="userList" class="list-group mt-2"></ul>
+      </div>
+    </div>
+
+    <!-- Salles -->
+    <div class="card mb-4">
+      <div class="card-header">🏢 Ajouter une Salle</div>
+      <div class="card-body">
+        <form id="salleForm" class="row g-2">
+          <div class="col-md-5">
+            <input type="text" id="salleName" class="form-control" placeholder="Nom de la salle" required>
+          </div>
+          <div class="col-md-5">
+            <input type="number" id="salleCapacite" class="form-control" placeholder="Capacité" required>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-success w-100" type="submit">Ajouter</button>
+          </div>
+        </form>
+        <button class="btn btn-secondary mt-3" onclick="loadSalles()">🔄 Actualiser</button>
+        <ul id="salleList" class="list-group mt-2"></ul>
+      </div>
+    </div>
+
+    <!-- Réservations -->
+    <div class="card mb-4">
+      <div class="card-header">📅 Ajouter une Réservation</div>
+      <div class="card-body">
+        <form id="reservationForm" class="row g-2">
+          <div class="col-md-3">
+            <input type="number" id="reservationUserId" class="form-control" placeholder="ID Utilisateur" required>
+          </div>
+          <div class="col-md-3">
+            <input type="number" id="reservationSalleId" class="form-control" placeholder="ID Salle" required>
+          </div>
+          <div class="col-md-4">
+            <input type="date" id="reservationDate" class="form-control" required>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-warning w-100" type="submit">Réserver</button>
+          </div>
+        </form>
+        <button class="btn btn-secondary mt-3" onclick="loadReservations()">🔄 Actualiser</button>
+        <ul id="reservationList" class="list-group mt-2"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("userForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = +document.getElementById("userId").value;
+      const name = document.getElementById("userName").value;
+      await fetch("http://localhost:8000/users", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({id,name})
+      });
+      loadUsers();
+    });
+
+    async function loadUsers() {
+      const res = await fetch("http://localhost:8000/users");
+      const data = await res.json();
+      const ul = document.getElementById("userList");
+      ul.innerHTML = "";
+      data.forEach(u => {
+        const li = document.createElement("li");
+        li.className = "list-group-item";
+        li.textContent = `${u.id} – ${u.name}`;
+        ul.appendChild(li);
+      });
+    }
+
+    document.getElementById("salleForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const nom = document.getElementById("salleName").value;
+      const capacite = +document.getElementById("salleCapacite").value;
+      await fetch("http://localhost:8001/salles", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({nom,capacite,disponible:true})
+      });
+      loadSalles();
+    });
+
+    async function loadSalles() {
+      const res = await fetch("http://localhost:8001/salles");
+      const data = await res.json();
+      const ul = document.getElementById("salleList");
+      ul.innerHTML = "";
+      data.forEach(s => {
+        const li = document.createElement("li");
+        li.className = "list-group-item";
+        li.textContent = `${s.id} – ${s.nom} (${s.capacite} places) – dispo: ${s.disponible}`;
+        ul.appendChild(li);
+      });
+    }
+
+    document.getElementById("reservationForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const user_id = +document.getElementById("reservationUserId").value;
+      const salle_id = +document.getElementById("reservationSalleId").value;
+      const date = document.getElementById("reservationDate").value;
+      await fetch("http://localhost:8002/reservations", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({user_id,salle_id,date})
+      });
+      loadReservations();
+    });
+
+    async function loadReservations() {
+      const res = await fetch("http://localhost:8002/reservations");
+      const data = await res.json();
+      const ul = document.getElementById("reservationList");
+      ul.innerHTML = "";
+      data.forEach(r => {
+        const li = document.createElement("li");
+        li.className = "list-group-item";
+        li.textContent = `User ${r.user_id} → Salle ${r.salle_id} le ${r.date}`;
+        ul.appendChild(li);
+      });
+    }
+
+    loadUsers();
+    loadSalles();
+    loadReservations();
+  </script>
+</body>
+</html>

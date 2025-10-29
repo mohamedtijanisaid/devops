@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: reservations
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_HOST: postgres-db
+      DATABASE_NAME: reservations
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: 1234
+    depends_on:
+      - postgres-db
+
+volumes:
+  pgdata:

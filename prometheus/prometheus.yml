@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+
+sscrape_configs:
+
+  - job_name: 'user-service'
+    static_configs:
+      - targets: ['user-service:8000']
+
+  - job_name: 'salle-service'
+    static_configs:
+      - targets: ['salle-service:8001']
+
+  - job_name: 'reservation-service'
+    static_configs:
+      - targets: ['reservation-service:8002']
